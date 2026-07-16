@@ -1,0 +1,42 @@
+### 健康检查
+GET http://localhost:8001/api/health
+
+### 提问测试1 - 就业率
+POST http://localhost:8001/api/ask
+Content-Type: application/json
+
+{
+  "question": "2024年哪个专业就业率最高"
+}
+
+### 提问测试2 - 招生趋势
+POST http://localhost:8001/api/ask
+Content-Type: application/json
+
+{
+  "question": "计算机科学与技术近年招生趋势"
+}
+
+### 提问测试3 - 薪资对比
+POST http://localhost:8001/api/ask
+Content-Type: application/json
+
+{
+  "question": "2024年哪个院系平均工资最高"
+}
+
+### 提问测试4 - 行业分布
+POST http://localhost:8001/api/ask
+Content-Type: application/json
+
+{
+  "question": "计算机专业毕业生去了哪些行业"
+}
+
+### 提问测试5 - 高就业率高薪资
+POST http://localhost:8001/api/ask
+Content-Type: application/json
+
+{
+  "question": "哪些专业就业率超过85%且月薪超过8000"
+}

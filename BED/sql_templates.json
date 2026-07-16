@@ -1,0 +1,38 @@
+[
+  {
+    "id": "tpl_01",
+    "name": "各专业就业率排名",
+    "keywords": ["就业率", "就业排名", "哪个专业就业", "就业率最高", "就业率最低"],
+    "sql": "SELECT d.dept_name AS 院系, m.major_name AS 专业, e.employment_rate AS 就业率, e.graduates AS 毕业生人数, e.employed AS 就业人数, e.further_study AS 深造人数 FROM employment e JOIN majors m ON e.major_id = m.major_id JOIN departments d ON m.dept_id = d.dept_id WHERE e.year = {year} ORDER BY e.employment_rate DESC"
+  },
+  {
+    "id": "tpl_02",
+    "name": "专业招生趋势",
+    "keywords": ["招生趋势", "近年招生", "招生变化", "录取趋势"],
+    "sql": "SELECT a.year AS 年份, a.planned_count AS 计划招生, a.actual_count AS 实际录取, a.avg_score AS 平均录取分 FROM admissions a JOIN majors m ON a.major_id = m.major_id WHERE m.major_name = '{major_name}' ORDER BY a.year"
+  },
+  {
+    "id": "tpl_03",
+    "name": "各院系薪资对比",
+    "keywords": ["院系薪资", "平均工资", "院系工资", "哪个院系工资高"],
+    "sql": "SELECT d.dept_name AS 院系, ROUND(AVG(s.avg_salary), 0) AS 平均月薪, ROUND(AVG(s.median_salary), 0) AS 中位月薪 FROM salary_stats s JOIN majors m ON s.major_id = m.major_id JOIN departments d ON m.dept_id = d.dept_id WHERE s.year = {year} GROUP BY d.dept_name ORDER BY 平均月薪 DESC"
+  },
+  {
+    "id": "tpl_04",
+    "name": "专业行业分布",
+    "keywords": ["行业分布", "去了哪些行业", "行业占比", "就业行业"],
+    "sql": "SELECT id.industry AS 行业, id.percentage AS 占比 FROM industry_distribution id JOIN majors m ON id.major_id = m.major_id WHERE m.major_name = '{major_name}' AND id.year = {year} ORDER BY id.percentage DESC"
+  },
+  {
+    "id": "tpl_05",
+    "name": "专业省份分布",
+    "keywords": ["省份分布", "去了哪些省份", "地域分布", "就业省份"],
+    "sql": "SELECT jl.province AS 省份, jl.percentage AS 占比 FROM job_locations jl JOIN majors m ON jl.major_id = m.major_id WHERE m.major_name = '{major_name}' AND jl.year = {year} ORDER BY jl.percentage DESC LIMIT 10"
+  },
+  {
+    "id": "tpl_06",
+    "name": "高就业率高薪资专业",
+    "keywords": ["高就业率高薪资", "就业率高且薪资高", "优质专业", "好就业高工资"],
+    "sql": "SELECT d.dept_name AS 院系, m.major_name AS 专业, e.employment_rate AS 就业率, s.avg_salary AS 平均月薪 FROM employment e JOIN salary_stats s ON e.major_id = s.major_id AND e.year = s.year JOIN majors m ON e.major_id = m.major_id JOIN departments d ON m.dept_id = d.dept_id WHERE e.year = {year} AND e.employment_rate > 85 AND s.avg_salary > 8000 ORDER BY s.avg_salary DESC"
+  }
+]

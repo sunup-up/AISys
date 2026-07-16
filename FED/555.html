@@ -1,0 +1,1942 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+    <title>校园数据分析助手 · 行星探索</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/echarts/5.4.3/echarts.min.js">
+    </script>
+    <style>
+        /* ===== 全局光标隐藏 ===== */
+        * {
+            cursor: none !important;
+        }
+        body {
+            cursor: none;
+        }
+
+        /* ===== CSS 变量 ===== */
+        :root {
+            --bg-page: #f5f0ea;
+            --bg-card: rgba(255, 252, 245, 0.65);
+            --bg-solid: #ffffff;
+            --text-primary: #1e293b;
+            --text-secondary: #475569;
+            --text-muted: #94a3b8;
+            --border-color: rgba(203, 213, 225, 0.30);
+            --shadow: 0 8px 32px rgba(0, 0, 0, 0.06);
+            --shadow-hover: 0 16px 48px rgba(0, 0, 0, 0.10);
+            --accent: #3b82f6;
+            --accent-hover: #2563eb;
+            --accent-glow: rgba(59, 130, 246, 0.18);
+            --planet-bg: rgba(255, 252, 245, 0.75);
+            --planet-border: rgba(255, 255, 255, 0.35);
+            --planet-shadow: 0 12px 36px rgba(0, 0, 0, 0.06);
+            --orbit-bg: rgba(59, 130, 246, 0.03);
+            --transition: 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+            --cursor-ring-color: rgba(30, 30, 30, 0.80);
+            --cursor-ring-shadow: 0 0 20px rgba(30, 30, 30, 0.20);
+            --cursor-trail-bg: rgba(30, 30, 30, 0.16);
+            --cursor-trail-border: rgba(30, 30, 30, 0.08);
+            --glass-border: rgba(255, 255, 255, 0.40);
+            --glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.04), inset 0 1px 0 rgba(255, 255, 255, 0.60);
+            --glass-blur: blur(14px);
+            --home-text-color: #1e293b;
+            --home-text-light: #475569;
+            --home-brand-bg: rgba(0, 0, 0, 0.06);
+            --home-brand-color: rgba(30, 30, 30, 0.70);
+            --home-shadow-color: rgba(0, 0, 0, 0.08);
+            --home-footer-color: rgba(30, 30, 30, 0.25);
+        }
+        [data-theme="dark"] {
+            --bg-page: #0f172a;
+            --bg-card: rgba(30, 41, 59, 0.75);
+            --bg-solid: #1e293b;
+            --text-primary: #f1f5f9;
+            --text-secondary: #cbd5e1;
+            --text-muted: #64748b;
+            --border-color: rgba(51, 65, 85, 0.50);
+            --shadow: 0 8px 32px rgba(0, 0, 0, 0.45);
+            --shadow-hover: 0 16px 48px rgba(0, 0, 0, 0.60);
+            --accent: #60a5fa;
+            --accent-hover: #93bbfc;
+            --accent-glow: rgba(96, 165, 250, 0.20);
+            --planet-bg: rgba(30, 41, 59, 0.80);
+            --planet-border: rgba(100, 116, 139, 0.30);
+            --planet-shadow: 0 12px 36px rgba(0, 0, 0, 0.50);
+            --orbit-bg: rgba(96, 165, 250, 0.04);
+            --cursor-ring-color: rgba(255, 255, 255, 0.90);
+            --cursor-ring-shadow: 0 0 20px rgba(255, 255, 255, 0.25);
+            --cursor-trail-bg: rgba(255, 255, 255, 0.16);
+            --cursor-trail-border: rgba(255, 255, 255, 0.08);
+            --glass-border: rgba(100, 116, 139, 0.30);
+            --glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.30), inset 0 1px 0 rgba(255, 255, 255, 0.10);
+            --home-text-color: #ffffff;
+            --home-text-light: rgba(255, 255, 255, 0.80);
+            --home-brand-bg: rgba(255, 255, 255, 0.10);
+            --home-brand-color: rgba(255, 255, 255, 0.75);
+            --home-shadow-color: rgba(0, 0, 0, 0.15);
+            --home-footer-color: rgba(255, 255, 255, 0.25);
+        }
+
+        /* ===== 自定义光标 ===== */
+        #cursor-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 99999;
+            overflow: hidden;
+        }
+        .cursor-ring {
+            position: absolute;
+            border-radius: 50%;
+            pointer-events: none;
+            will-change: transform, opacity;
+            transform: translate(-50%, -50%);
+            background: transparent;
+            border: 2px solid var(--cursor-ring-color);
+            box-shadow: var(--cursor-ring-shadow), inset 0 0 10px var(--cursor-ring-color);
+            width: 30px;
+            height: 30px;
+            left: 0;
+            top: 0;
+            transition: width 0.15s, height 0.15s, border-color 0.15s, box-shadow 0.15s;
+        }
+        .cursor-ring.active {
+            width: 44px;
+            height: 44px;
+            border-color: var(--cursor-ring-color);
+            box-shadow: 0 0 40px var(--cursor-ring-color);
+        }
+        .cursor-trail {
+            position: absolute;
+            border-radius: 50%;
+            pointer-events: none;
+            will-change: transform, opacity;
+            transform: translate(-50%, -50%);
+            background: var(--cursor-trail-bg);
+            border: 1px solid var(--cursor-trail-border);
+            box-shadow: 0 0 12px var(--cursor-trail-bg);
+            left: 0;
+            top: 0;
+        }
+
+        /* ===== 全局重置 ===== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
+            background: var(--bg-page);
+            color: var(--text-primary);
+            transition: background var(--transition), color var(--transition);
+            overflow: hidden;
+            height: 100vh;
+            width: 100vw;
+        }
+
+        /* ===== 页面容器 ===== */
+        .page {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            transition: opacity 0.5s ease, transform 0.5s ease;
+            overflow: hidden;
+            z-index: 1;
+        }
+        .page.active {
+            display: flex;
+        }
+        .page.fade-enter {
+            animation: pageFadeIn 0.5s ease forwards;
+        }
+        @keyframes pageFadeIn {
+            0% {
+                opacity: 0;
+                transform: scale(0.97);
+            }
+            100% {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        /* ================================================================
+           首页
+           ================================================================ */
+        #page-home {
+            background: var(--bg-page);
+            position: relative;
+        }
+        #page-home::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background:
+                radial-gradient(circle at 20% 30%, rgba(200, 190, 180, 0.08) 0%, transparent 60%),
+                radial-gradient(circle at 80% 70%, rgba(180, 170, 160, 0.06) 0%, transparent 50%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .home-content {
+            position: relative;
+            z-index: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            gap: 18px;
+        }
+
+        .home-brand {
+            font-size: 1rem;
+            font-weight: 500;
+            color: var(--home-brand-color);
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            background: var(--home-brand-bg);
+            padding: 6px 24px;
+            border-radius: 40px;
+            backdrop-filter: blur(2px);
+            border: 1px solid rgba(255, 255, 255, 0.10);
+        }
+        .home-brand i {
+            margin-right: 8px;
+            color: var(--home-brand-color);
+        }
+
+        .home-title {
+            font-size: clamp(3.2rem, 9vw, 6rem);
+            font-weight: 800;
+            letter-spacing: 2px;
+            color: var(--home-text-color);
+            text-shadow:
+                0 2px 0 var(--home-shadow-color),
+                0 4px 0 var(--home-shadow-color),
+                0 8px 20px var(--home-shadow-color);
+            font-family: '楷体', 'KaiTi', 'STKaiti', serif;
+            background: linear-gradient(180deg, var(--home-text-color) 40%, var(--home-text-light) 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            text-shadow: none;
+            filter: drop-shadow(0 4px 6px var(--home-shadow-color));
+            padding: 0 20px;
+            position: relative;
+        }
+        .home-title::after {
+            content: '';
+            position: absolute;
+            bottom: -6px;
+            left: 10%;
+            width: 80%;
+            height: 4px;
+            background: var(--home-shadow-color);
+            border-radius: 4px;
+            filter: blur(2px);
+            opacity: 0.3;
+        }
+
+        .home-sub {
+            font-size: clamp(0.95rem, 1.6vw, 1.2rem);
+            color: var(--home-text-light);
+            max-width: 500px;
+            line-height: 1.7;
+            opacity: 0.9;
+            font-weight: 400;
+            letter-spacing: 0.5px;
+        }
+
+        .home-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 16px;
+            justify-content: center;
+            margin-top: 6px;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 14px 36px;
+            border-radius: 12px;
+            font-size: 1.05rem;
+            font-weight: 600;
+            border: none;
+            cursor: pointer;
+            position: relative;
+            top: 0;
+            transition: all 0.06s ease;
+            text-decoration: none;
+            background: #f0ece8;
+            color: #1e293b;
+            box-shadow:
+                0 4px 0 #b8b0a8,
+                0 6px 16px rgba(0, 0, 0, 0.08),
+                inset 0 1px 0 rgba(255, 255, 255, 0.80),
+                inset 0 -1px 0 rgba(0, 0, 0, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.20);
+            transform: translateY(0);
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            letter-spacing: 0.3px;
+        }
+        .btn:active {
+            transform: translateY(4px) scale(0.98);
+            box-shadow:
+                0 1px 0 #b8b0a8,
+                0 4px 12px rgba(0, 0, 0, 0.06),
+                inset 0 1px 0 rgba(255, 255, 255, 0.60);
+            transition: 0.03s;
+        }
+        .btn-primary {
+            background: #3b82f6;
+            color: #fff;
+            box-shadow:
+                0 4px 0 #1a4a7a,
+                0 6px 20px rgba(59, 130, 246, 0.25),
+                inset 0 1px 0 rgba(255, 255, 255, 0.30);
+            border-color: rgba(255, 255, 255, 0.15);
+        }
+        .btn-primary:active {
+            box-shadow:
+                0 1px 0 #1a4a7a,
+                0 4px 12px rgba(59, 130, 246, 0.15),
+                inset 0 1px 0 rgba(255, 255, 255, 0.20);
+        }
+        .btn-primary:hover {
+            background: #2563eb;
+            transform: translateY(-1px);
+            box-shadow:
+                0 5px 0 #1a4a7a,
+                0 8px 28px rgba(59, 130, 246, 0.30);
+        }
+        .btn i {
+            font-size: 1.1rem;
+            pointer-events: none;
+        }
+        [data-theme="dark"] .btn {
+            background: #2a3344;
+            color: #e8edf4;
+            box-shadow:
+                0 4px 0 #141c2a,
+                0 6px 16px rgba(0, 0, 0, 0.30),
+                inset 0 1px 0 rgba(255, 255, 255, 0.10);
+            border-color: rgba(255, 255, 255, 0.05);
+        }
+        [data-theme="dark"] .btn-primary {
+            background: #3b82f6;
+            color: #fff;
+            box-shadow:
+                0 4px 0 #1a4a7a,
+                0 6px 20px rgba(59, 130, 246, 0.25),
+                inset 0 1px 0 rgba(255, 255, 255, 0.20);
+        }
+        [data-theme="dark"] .btn-primary:hover {
+            background: #2563eb;
+        }
+
+        .home-footer {
+            position: absolute;
+            bottom: 28px;
+            left: 0;
+            width: 100%;
+            text-align: center;
+            color: var(--home-footer-color);
+            font-size: 0.75rem;
+            letter-spacing: 2px;
+            z-index: 1;
+        }
+        .home-footer i {
+            margin: 0 6px;
+            color: var(--home-footer-color);
+        }
+
+        /* ===== 亮暗切换开关 ===== */
+        .theme-toggle {
+            position: fixed;
+            top: 24px;
+            right: 28px;
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: rgba(240, 236, 232, 0.85);
+            padding: 6px 14px 6px 18px;
+            border-radius: 40px;
+            box-shadow:
+                0 4px 0 #b8b0a8,
+                0 6px 16px rgba(0, 0, 0, 0.06),
+                inset 0 1px 0 rgba(255, 255, 255, 0.70);
+            border: 1px solid rgba(255, 255, 255, 0.20);
+            cursor: pointer;
+            transition: all var(--transition);
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+        }
+        [data-theme="dark"] .theme-toggle {
+            background: rgba(30, 41, 59, 0.85);
+            box-shadow:
+                0 4px 0 #141c2a,
+                0 6px 16px rgba(0, 0, 0, 0.30),
+                inset 0 1px 0 rgba(255, 255, 255, 0.06);
+            border-color: rgba(255, 255, 255, 0.05);
+            color: #cbd5e1;
+        }
+        .theme-toggle:hover {
+            transform: scale(1.02);
+        }
+        .toggle-track {
+            width: 44px;
+            height: 24px;
+            border-radius: 40px;
+            background: var(--border-color);
+            position: relative;
+            transition: background 0.3s;
+            flex-shrink: 0;
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.06);
+        }
+        .toggle-track .thumb {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #fff;
+            position: absolute;
+            top: 3px;
+            left: 3px;
+            transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+        }
+        [data-theme="dark"] .toggle-track {
+            background: var(--accent);
+        }
+        [data-theme="dark"] .toggle-track .thumb {
+            transform: translateX(20px);
+        }
+        .toggle-label {
+            font-weight: 500;
+            min-width: 24px;
+        }
+
+        /* ================================================================
+           第二页 · 搜索 + 行星模块
+           ================================================================ */
+        #page-planets {
+            background: var(--bg-page);
+            justify-content: flex-start;
+            padding-top: 100px;
+            position: relative;
+        }
+
+        .search-section {
+            width: 100%;
+            max-width: 780px;
+            padding: 0 20px;
+            z-index: 10;
+            position: relative;
+        }
+
+        .search-section .search-label {
+            font-size: 0.85rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            letter-spacing: 0.5px;
+        }
+        .search-section .search-label i {
+            color: var(--accent);
+        }
+
+        .search-box {
+            display: flex;
+            align-items: center;
+            gap: 0;
+            background: radial-gradient(ellipse at 30% 20%, rgba(255, 255, 255, 0.15) 0%, transparent 60%),
+                var(--bg-card);
+            border-radius: 60px;
+            padding: 4px;
+            box-shadow: var(--glass-shadow), 0 8px 32px rgba(0, 0, 0, 0.04);
+            border: 1px solid var(--glass-border);
+            backdrop-filter: var(--glass-blur);
+            -webkit-backdrop-filter: var(--glass-blur);
+            transition: all var(--transition);
+        }
+        .search-box:focus-within {
+            box-shadow: var(--shadow-hover), 0 0 0 3px var(--accent-glow);
+            border-color: var(--accent);
+        }
+
+        .search-box input {
+            flex: 1;
+            padding: 16px 24px;
+            font-size: 1rem;
+            background: transparent;
+            border: none;
+            outline: none;
+            color: var(--text-primary);
+            font-weight: 400;
+            min-width: 0;
+        }
+        .search-box input::placeholder {
+            color: var(--text-muted);
+            font-weight: 300;
+        }
+
+        .search-box .search-btn {
+            padding: 12px 28px;
+            border-radius: 40px;
+            border: none;
+            background: var(--accent);
+            color: #fff;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all var(--transition);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-shrink: 0;
+            box-shadow: 0 4px 16px var(--accent-glow);
+        }
+        .search-box .search-btn:hover {
+            background: var(--accent-hover);
+            transform: scale(1.02);
+        }
+        .search-box .search-btn:active {
+            transform: scale(0.96);
+        }
+        .search-box .search-btn i {
+            font-size: 0.9rem;
+        }
+
+        .quick-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 14px;
+            justify-content: center;
+        }
+        .quick-tags .tag {
+            padding: 4px 16px;
+            border-radius: 30px;
+            font-size: 0.7rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            cursor: pointer;
+            transition: all var(--transition);
+            backdrop-filter: var(--glass-blur);
+            -webkit-backdrop-filter: var(--glass-blur);
+            letter-spacing: 0.3px;
+        }
+        .quick-tags .tag:hover {
+            background: var(--accent);
+            color: #fff;
+            border-color: var(--accent);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 16px var(--accent-glow);
+        }
+        .quick-tags .tag i {
+            margin-right: 4px;
+            font-size: 0.6rem;
+        }
+
+        .orbit-wrapper {
+            flex: 1;
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            min-height: 300px;
+        }
+
+        .orbit-container {
+            position: relative;
+            width: min(70vw, 600px);
+            height: min(70vw, 600px);
+            margin: 0 auto;
+        }
+
+        .orbit-center {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background: var(--bg-card);
+            box-shadow: var(--glass-shadow);
+            border: 1px solid var(--glass-border);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 5;
+            font-weight: 700;
+            font-size: 0.7rem;
+            color: var(--text-secondary);
+            transition: all var(--transition);
+            backdrop-filter: var(--glass-blur);
+            -webkit-backdrop-filter: var(--glass-blur);
+            background: radial-gradient(ellipse at 30% 20%, rgba(255, 255, 255, 0.15) 0%, transparent 60%),
+                var(--bg-card);
+        }
+        .orbit-center i {
+            font-size: 1.8rem;
+            color: var(--accent);
+            margin-bottom: 2px;
+        }
+
+        .planet-card {
+            position: absolute;
+            width: 100px;
+            height: 118px;
+            border-radius: 24px;
+            background: radial-gradient(ellipse at 30% 20%, rgba(255, 255, 255, 0.20) 0%, transparent 60%),
+                var(--planet-bg);
+            backdrop-filter: var(--glass-blur);
+            -webkit-backdrop-filter: var(--glass-blur);
+            border: 1px solid var(--glass-border);
+            box-shadow: var(--glass-shadow), 0 8px 24px rgba(0, 0, 0, 0.04);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease;
+            z-index: 6;
+            padding: 8px 4px;
+            text-align: center;
+            user-select: none;
+            will-change: transform, left, top;
+            overflow: hidden;
+        }
+        .planet-card::before {
+            content: '';
+            position: absolute;
+            top: 6px;
+            left: 10px;
+            width: 28%;
+            height: 18%;
+            background: radial-gradient(ellipse, rgba(255, 255, 255, 0.30) 0%, transparent 70%);
+            border-radius: 50%;
+            pointer-events: none;
+            opacity: 0.5;
+        }
+        .planet-card:hover {
+            transform: scale(1.10) !important;
+            box-shadow: var(--shadow-hover), 0 0 0 2px var(--accent);
+            border-color: var(--accent);
+            z-index: 20;
+        }
+        .planet-card .icon {
+            font-size: 1.6rem;
+            margin-bottom: 2px;
+            transition: transform 0.3s;
+            position: relative;
+            z-index: 1;
+        }
+        .planet-card:hover .icon {
+            transform: scale(1.10) rotate(-4deg);
+        }
+        .planet-card .name {
+            font-weight: 600;
+            font-size: 0.7rem;
+            color: var(--text-primary);
+            line-height: 1.2;
+            position: relative;
+            z-index: 1;
+        }
+        .planet-card .sub {
+            font-size: 0.45rem;
+            color: var(--text-muted);
+            margin-top: 1px;
+            position: relative;
+            z-index: 1;
+        }
+        .planet-card .badge {
+            font-size: 0.45rem;
+            background: var(--accent);
+            color: #fff;
+            padding: 1px 8px;
+            border-radius: 20px;
+            margin-top: 3px;
+            opacity: 0.75;
+            letter-spacing: 0.3px;
+            position: relative;
+            z-index: 1;
+        }
+        .planet-card[data-color="blue"] .icon {
+            color: #3b82f6;
+        }
+        .planet-card[data-color="green"] .icon {
+            color: #22c55e;
+        }
+        .planet-card[data-color="orange"] .icon {
+            color: #f59e0b;
+        }
+        .planet-card[data-color="purple"] .icon {
+            color: #8b5cf6;
+        }
+        .planet-card[data-color="cyan"] .icon {
+            color: #06b6d4;
+        }
+        .planet-card[data-color="teal"] .icon {
+            color: #14b8a6;
+        }
+        .planet-card[data-color="pink"] .icon {
+            color: #ec4899;
+        }
+        .planet-card[data-color="indigo"] .icon {
+            color: #6366f1;
+        }
+
+        .btn-back {
+            position: fixed;
+            top: 24px;
+            left: 28px;
+            z-index: 50;
+            background: var(--bg-card);
+            border: 1px solid var(--glass-border);
+            border-radius: 60px;
+            padding: 10px 20px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.9rem;
+            font-weight: 500;
+            color: var(--text-primary);
+            cursor: pointer;
+            box-shadow: var(--glass-shadow);
+            transition: all var(--transition);
+            backdrop-filter: var(--glass-blur);
+            -webkit-backdrop-filter: var(--glass-blur);
+            background: radial-gradient(ellipse at 30% 20%, rgba(255, 255, 255, 0.10) 0%, transparent 60%),
+                var(--bg-card);
+        }
+        .btn-back:hover {
+            transform: translateX(-4px);
+            box-shadow: var(--shadow-hover);
+        }
+        .btn-back:active {
+            transform: translateX(-2px) scale(0.96);
+        }
+
+        /* ================================================================
+           第三页 · 数据图表详情页 (正常数据界面)
+           ================================================================ */
+        #page-detail {
+            background: var(--bg-page);
+            padding: 20px 24px;
+            justify-content: flex-start;
+            padding-top: 80px;
+        }
+
+        .detail-header {
+            width: 100%;
+            max-width: 1200px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        .detail-header .back-btn {
+            background: var(--bg-card);
+            border: 1px solid var(--glass-border);
+            border-radius: 60px;
+            padding: 10px 20px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.9rem;
+            font-weight: 500;
+            color: var(--text-primary);
+            cursor: pointer;
+            box-shadow: var(--glass-shadow);
+            transition: all var(--transition);
+            backdrop-filter: var(--glass-blur);
+            -webkit-backdrop-filter: var(--glass-blur);
+            background: radial-gradient(ellipse at 30% 20%, rgba(255, 255, 255, 0.10) 0%, transparent 60%),
+                var(--bg-card);
+            flex-shrink: 0;
+        }
+        .detail-header .back-btn:active {
+            transform: scale(0.96);
+        }
+        .detail-header .back-btn:hover {
+            transform: translateX(-4px);
+        }
+        .detail-header .detail-title {
+            font-size: 1.6rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            flex: 1;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .detail-header .detail-title i {
+            color: var(--accent);
+        }
+        .detail-header .detail-title .sub-ref {
+            font-size: 0.65rem;
+            font-weight: 400;
+            color: var(--text-muted);
+            background: var(--bg-card);
+            padding: 2px 14px;
+            border-radius: 20px;
+            border: 1px solid var(--border-color);
+        }
+
+        .detail-body {
+            width: 100%;
+            max-width: 1200px;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            min-height: 0;
+        }
+
+        .chart-wrapper {
+            flex: 1;
+            min-height: 380px;
+            background: radial-gradient(ellipse at 30% 20%, rgba(255, 255, 255, 0.08) 0%, transparent 60%),
+                var(--bg-card);
+            border-radius: 28px;
+            padding: 16px;
+            box-shadow: var(--glass-shadow);
+            border: 1px solid var(--glass-border);
+            position: relative;
+            backdrop-filter: var(--glass-blur);
+            -webkit-backdrop-filter: var(--glass-blur);
+        }
+        .chart-wrapper .chart-container {
+            width: 100%;
+            height: 100%;
+            min-height: 340px;
+        }
+
+        .detail-footer {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            padding: 8px 4px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            opacity: 0.7;
+        }
+        .detail-footer i {
+            color: var(--accent);
+        }
+        .detail-footer .sql-tag {
+            display: inline-block;
+            background: var(--bg-card);
+            padding: 2px 14px;
+            border-radius: 20px;
+            border: 1px solid var(--border-color);
+            font-size: 0.75rem;
+            font-family: 'Courier New', monospace;
+            color: var(--text-muted);
+        }
+
+        /* ===== 响应式 ===== */
+        @media (max-width: 760px) {
+            #page-planets {
+                padding-top: 80px;
+            }
+            .orbit-container {
+                width: min(80vw, 440px);
+                height: min(80vw, 440px);
+            }
+            .planet-card {
+                width: 78px;
+                height: 94px;
+                border-radius: 18px;
+                padding: 6px 3px;
+            }
+            .planet-card .icon {
+                font-size: 1.3rem;
+            }
+            .planet-card .name {
+                font-size: 0.6rem;
+            }
+            .planet-card .sub {
+                font-size: 0.4rem;
+            }
+            .planet-card .badge {
+                font-size: 0.4rem;
+                padding: 1px 6px;
+            }
+            .orbit-center {
+                width: 60px;
+                height: 60px;
+                font-size: 0.55rem;
+            }
+            .orbit-center i {
+                font-size: 1.4rem;
+            }
+            .search-box input {
+                padding: 12px 16px;
+                font-size: 0.9rem;
+            }
+            .search-box .search-btn {
+                padding: 10px 18px;
+                font-size: 0.85rem;
+            }
+            .quick-tags .tag {
+                font-size: 0.6rem;
+                padding: 3px 12px;
+            }
+            .home-title {
+                font-size: clamp(2.4rem, 10vw, 3.8rem);
+            }
+            .btn {
+                padding: 10px 24px;
+                font-size: 0.9rem;
+            }
+            .theme-toggle {
+                top: 14px;
+                right: 16px;
+                padding: 6px 12px 6px 16px;
+                font-size: 0.75rem;
+            }
+            .toggle-track {
+                width: 38px;
+                height: 22px;
+            }
+            .toggle-track .thumb {
+                width: 16px;
+                height: 16px;
+                top: 3px;
+                left: 3px;
+            }
+            [data-theme="dark"] .toggle-track .thumb {
+                transform: translateX(16px);
+            }
+            .btn-back {
+                top: 14px;
+                left: 16px;
+                padding: 6px 14px;
+                font-size: 0.75rem;
+            }
+            #page-detail {
+                padding-top: 70px;
+                padding-left: 12px;
+                padding-right: 12px;
+            }
+            .detail-header .detail-title {
+                font-size: 1.2rem;
+            }
+            .chart-wrapper {
+                min-height: 260px;
+                padding: 10px;
+            }
+            .chart-wrapper .chart-container {
+                min-height: 240px;
+            }
+        }
+        @media (max-width: 440px) {
+            .planet-card {
+                width: 60px;
+                height: 74px;
+                border-radius: 14px;
+                padding: 4px 2px;
+            }
+            .planet-card .icon {
+                font-size: 1rem;
+            }
+            .planet-card .name {
+                font-size: 0.5rem;
+            }
+            .planet-card .sub {
+                display: none;
+            }
+            .planet-card .badge {
+                display: none;
+            }
+            .orbit-container {
+                width: min(90vw, 320px);
+                height: min(90vw, 320px);
+            }
+            .orbit-center {
+                width: 46px;
+                height: 46px;
+                font-size: 0.45rem;
+            }
+            .orbit-center i {
+                font-size: 1rem;
+            }
+            .search-section .search-label {
+                font-size: 0.7rem;
+            }
+            .search-box input {
+                padding: 10px 14px;
+                font-size: 0.8rem;
+            }
+            .search-box .search-btn {
+                padding: 8px 14px;
+                font-size: 0.75rem;
+            }
+            .search-box .search-btn span {
+                display: none;
+            }
+            .quick-tags .tag {
+                font-size: 0.5rem;
+                padding: 2px 10px;
+            }
+            .home-actions .btn {
+                padding: 8px 16px;
+                font-size: 0.8rem;
+            }
+            .detail-header .detail-title {
+                font-size: 0.95rem;
+            }
+            .detail-header .detail-title .sub-ref {
+                font-size: 0.5rem;
+                padding: 1px 10px;
+            }
+            .chart-wrapper {
+                min-height: 200px;
+            }
+            .chart-wrapper .chart-container {
+                min-height: 180px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ===== 自定义光标容器 ===== -->
+    <div id="cursor-container">
+        <div class="cursor-ring" id="cursorRing"></div>
+    </div>
+
+    <!-- ===== 亮暗切换 ===== -->
+    <div class="theme-toggle" id="themeToggle">
+        <span class="toggle-label" id="themeLabel">亮</span>
+        <div class="toggle-track">
+            <div class="thumb"></div>
+        </div>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- 首页 -->
+    <!-- ============================================================ -->
+    <div class="page active" id="page-home">
+        <div class="home-content">
+            <div class="home-brand">
+                <i class="fas fa-graduation-cap"></i> 校园数据智能
+            </div>
+            <div class="home-title">数据分析助手</div>
+            <div class="home-sub">
+                AI 驱动 · 自然语言查询 · 实时可视化洞察
+            </div>
+            <div class="home-actions">
+                <button class="btn btn-primary" id="goPlanetsBtn">
+                    <i class="fas fa-rocket"></i> 探索数据
+                </button>
+            </div>
+        </div>
+        <div class="home-footer">
+            <i class="fas fa-circle" style="font-size:0.4rem;"></i> 6 大分析模块 · 智能图表 <i class="fas fa-circle" style="font-size:0.4rem;"></i>
+        </div>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- 第二页 · 搜索（→ Agent）+ 行星模块（→ 数据详情） -->
+    <!-- ============================================================ -->
+    <div class="page" id="page-planets">
+        <div class="search-section">
+            <div class="search-label">
+                <i class="fas fa-search"></i> 输入查询，Agent 将为您分析
+            </div>
+            <div class="search-box" id="searchBox">
+                <input
+                type="text"
+                id="searchInput"
+                placeholder='例如："2024年计算机专业就业率" 或 "近五年招生趋势"'
+                autocomplete="off"
+                />
+                <button class="search-btn" id="searchBtn">
+                    <i class="fas fa-paper-plane"></i>
+                    <span>查询</span>
+                </button>
+            </div>
+            <div class="quick-tags">
+                <span class="tag" data-query="2024年各专业就业率排名"><i class="fas fa-briefcase"></i> 就业率</span>
+                <span class="tag" data-query="计算机专业近5年招生趋势"><i class="fas fa-chart-line"></i> 招生趋势</span>
+                <span class="tag" data-query="各院系平均薪资对比"><i class="fas fa-coins"></i> 薪资对比</span>
+                <span class="tag" data-query="计算机专业行业分布"><i class="fas fa-chart-pie"></i> 行业分布</span>
+                <span class="tag" data-query="计算机专业就业地域分布"><i class="fas fa-map"></i> 地域分布</span>
+                <span class="tag" data-query="就业率高于85%且薪资高于8000的专业"><i class="fas fa-trophy"></i> 高绩效专业</span>
+            </div>
+        </div>
+
+        <div class="orbit-wrapper">
+            <div class="orbit-container" id="orbitContainer">
+                <div class="orbit-center">
+                    <i class="fas fa-chart-pie"></i>
+                    <span>洞察</span>
+                </div>
+            </div>
+        </div>
+
+        <button class="btn-back" id="backFromPlanets">
+            <i class="fas fa-arrow-left"></i> 返回
+        </button>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- 第三页 · 数据图表详情页 -->
+    <!-- ============================================================ -->
+    <div class="page" id="page-detail">
+        <div class="detail-header">
+            <button class="back-btn" id="backFromDetail">
+                <i class="fas fa-arrow-left"></i> 返回
+            </button>
+            <div class="detail-title" id="detailTitle">
+                <i class="fas fa-chart-line"></i> 图表详情
+                <span class="sub-ref" id="detailTableRef">数据来源</span>
+            </div>
+        </div>
+        <div class="detail-body">
+            <div class="chart-wrapper">
+                <div class="chart-container" id="detailChart"></div>
+            </div>
+            <div class="detail-footer" id="detailFooter">
+                <i class="fas fa-info-circle"></i>
+                <span id="detailDesc">点击行星模块查看对应的数据可视化</span>
+                <span class="sql-tag" id="detailSqlTag">SQL 模板</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ================================================================
+        // 1. 自定义光标
+        // ================================================================
+        (function initCursor() {
+            const container = document.getElementById('cursor-container');
+            const ring = document.getElementById('cursorRing');
+
+            const TRAIL_COUNT = 12;
+            const trailElements = [];
+            for (let i = 0; i < TRAIL_COUNT; i++) {
+                const trail = document.createElement('div');
+                trail.className = 'cursor-trail';
+                const size = 20 - i * 1.2;
+                trail.style.width = size + 'px';
+                trail.style.height = size + 'px';
+                trail.style.opacity = 0.6 - i * 0.045;
+                trail.style.transition = 'opacity 0.2s';
+                container.appendChild(trail);
+                trailElements.push({
+                    el: trail,
+                    x: 0,
+                    y: 0,
+                    size: size
+                });
+            }
+
+            const history = [];
+            const MAX_HISTORY = TRAIL_COUNT;
+
+            let mouseX = 0,
+                mouseY = 0;
+            let ringX = 0,
+                ringY = 0;
+
+            function updateTrails() {
+                history.push({ x: mouseX, y: mouseY });
+                if (history.length > MAX_HISTORY) history.shift();
+
+                for (let i = 0; i < trailElements.length; i++) {
+                    const idx = history.length - 1 - i;
+                    if (idx >= 0 && history[idx]) {
+                        const pos = history[idx];
+                        const trail = trailElements[i];
+                        trail.el.style.left = pos.x + 'px';
+                        trail.el.style.top = pos.y + 'px';
+                        const age = i / trailElements.length;
+                        trail.el.style.opacity = 0.5 * (1 - age) + 0.05;
+                        const scale = 1 - age * 0.4;
+                        trail.el.style.transform = `translate(-50%, -50%) scale(${scale})`;
+                    }
+                }
+                requestAnimationFrame(updateTrails);
+            }
+
+            document.addEventListener('mousemove', (e) => {
+                mouseX = e.clientX;
+                mouseY = e.clientY;
+                ringX = mouseX;
+                ringY = mouseY;
+                ring.style.left = ringX + 'px';
+                ring.style.top = ringY + 'px';
+
+                const target = e.target;
+                const isInteractive = target.closest('.btn, .planet-card, .btn-back, .back-btn, .theme-toggle, .tag, .search-btn');
+                if (isInteractive) {
+                    ring.classList.add('active');
+                } else {
+                    ring.classList.remove('active');
+                }
+            });
+
+            document.addEventListener('mouseleave', () => {
+                ring.style.opacity = '0';
+                trailElements.forEach(t => t.el.style.opacity = '0');
+            });
+            document.addEventListener('mouseenter', () => {
+                ring.style.opacity = '1';
+                trailElements.forEach(t => t.el.style.opacity = '0.5');
+            });
+
+            updateTrails();
+
+            document.addEventListener('mousedown', () => {
+                ring.style.transform = 'translate(-50%, -50%) scale(0.8)';
+            });
+            document.addEventListener('mouseup', () => {
+                ring.style.transform = 'translate(-50%, -50%) scale(1)';
+            });
+
+            ring.style.left = '0px';
+            ring.style.top = '0px';
+        })();
+
+        // ================================================================
+        // 2. 数据模块定义 (基于文档中的 6 个分析场景)
+        // ================================================================
+        const MODULES = [{
+            id: 'employment_rates',
+            name: '就业率排名',
+            sub: '各专业就业率',
+            icon: 'fa-briefcase',
+            color: 'green',
+            chartType: 'bar',
+            title: '2024 各专业就业率排名',
+            desc: '计算机、电子信息、自动化位列前三，整体就业质量持续提升',
+            tableRef: 'employment + majors + departments',
+            sqlTemplate: '① top_employment_rates',
+            data: {
+                categories: ['计算机科学', '电子信息', '自动化', '机械工程', '经管', '建筑学', '人文社科', '理学'],
+                series: [{ name: '就业率 (%)', data: [96.2, 94.8, 93.1, 91.5, 89.7, 87.2, 84.6, 82.3] }]
+            }
+        }, {
+            id: 'admission_trend',
+            name: '招生趋势',
+            sub: '近5年变化',
+            icon: 'fa-chart-line',
+            color: 'blue',
+            chartType: 'line',
+            title: '计算机专业 · 招生趋势 (2021-2025)',
+            desc: '近五年招生人数稳步增长，年均复合增长率 7.8%',
+            tableRef: 'admissions + majors',
+            sqlTemplate: '② admission_trend',
+            data: {
+                categories: ['2021', '2022', '2023', '2024', '2025'],
+                series: [
+                    { name: '计划招生', data: [100, 110, 120, 130, 140] },
+                    { name: '实际录取', data: [98, 115, 128, 138, 152] }
+                ]
+            }
+        }, {
+            id: 'salary_comparison',
+            name: '薪资对比',
+            sub: '各院系平均月薪',
+            icon: 'fa-coins',
+            color: 'teal',
+            chartType: 'bar',
+            title: '2024 各院系平均月薪 (元)',
+            desc: '人工智能、计算机、电子专业薪资领先，复合型人才溢价明显',
+            tableRef: 'salary_stats + majors + departments',
+            sqlTemplate: '③ salary_comparison',
+            data: {
+                categories: ['人工智能', '计算机', '电子', '自动化', '通信', '机械', '经管', '建筑'],
+                series: [{ name: '平均月薪 (元)', data: [15800, 14200, 12800, 11600, 10800, 9800, 8600, 7800] }]
+            }
+        }, {
+            id: 'industry_pie',
+            name: '行业分布',
+            sub: '毕业生去向',
+            icon: 'fa-chart-pie',
+            color: 'orange',
+            chartType: 'pie',
+            title: '计算机专业 · 行业分布 (2024)',
+            desc: '互联网/IT 占比最高，金融科技与人工智能领域增长迅速',
+            tableRef: 'industry_distribution + majors',
+            sqlTemplate: '④ industry_pie',
+            data: {
+                categories: ['互联网/IT', '金融科技', '人工智能', '游戏开发', '云计算', '其他'],
+                series: [{ name: '占比 (%)', data: [32, 18, 15, 12, 10, 13] }]
+            }
+        }, {
+            id: 'location_heatmap',
+            name: '地域分布',
+            sub: '就业省份热力',
+            icon: 'fa-map',
+            color: 'purple',
+            chartType: 'map',
+            title: '计算机专业 · 就业地域分布 (2024)',
+            desc: '毕业生主要流向北上广深及长三角、珠三角地区，西部成渝地区增长显著',
+            tableRef: 'job_locations + majors',
+            sqlTemplate: '⑤ location_bar + 热力图',
+            data: {
+                mapData: [
+                    { name: '北京', value: 18.5 },
+                    { name: '广东', value: 16.2 },
+                    { name: '上海', value: 14.8 },
+                    { name: '浙江', value: 10.3 },
+                    { name: '江苏', value: 9.7 },
+                    { name: '四川', value: 7.2 },
+                    { name: '湖北', value: 6.1 },
+                    { name: '陕西', value: 4.8 },
+                    { name: '山东', value: 4.2 },
+                    { name: '福建', value: 3.6 },
+                    { name: '湖南', value: 2.8 },
+                    { name: '河南', value: 1.8 },
+                    { name: '安徽', value: 1.2 },
+                    { name: '辽宁', value: 1.0 },
+                    { name: '河北', value: 0.8 },
+                    { name: '重庆', value: 0.7 },
+                    { name: '天津', value: 0.6 },
+                    { name: '云南', value: 0.4 },
+                    { name: '贵州', value: 0.3 },
+                    { name: '甘肃', value: 0.2 }
+                ]
+            }
+        }, {
+            id: 'high_performers',
+            name: '高绩效专业',
+            sub: '就业率>85% 薪资>8000',
+            icon: 'fa-trophy',
+            color: 'indigo',
+            chartType: 'scatter',
+            title: '高绩效专业 · 就业率 vs 薪资 (2024)',
+            desc: '计算机、电子、自动化就业率和薪资双高，呈现明显聚集效应',
+            tableRef: 'employment + salary_stats + majors',
+            sqlTemplate: '⑥ high_performers',
+            data: {
+                categories: ['计算机', '电子', '自动化', '机械', '经管', '建筑', '人文', '理学'],
+                series: [
+                    { name: '就业率 vs 薪资', data: [
+                            [96.2, 14200],
+                            [94.8, 12800],
+                            [93.1, 11600],
+                            [91.5, 9800],
+                            [89.7, 8600],
+                            [87.2, 7800],
+                            [84.6, 7200],
+                            [82.3, 6800]
+                        ] }
+                ]
+            }
+        }];
+
+        // ================================================================
+        // 3. 状态管理
+        // ================================================================
+        let currentTheme = 'light';
+        let currentModuleId = null;
+        let chartInstance = null;
+        let chinaMapReady = false;
+        let planetAnimationId = null;
+        let planetAngle = 0;
+
+        // ================================================================
+        // 4. DOM 引用
+        // ================================================================
+        const pageHome = document.getElementById('page-home');
+        const pagePlanets = document.getElementById('page-planets');
+        const pageDetail = document.getElementById('page-detail');
+        const orbitContainer = document.getElementById('orbitContainer');
+        const detailChart = document.getElementById('detailChart');
+        const detailTitle = document.getElementById('detailTitle');
+        const detailDesc = document.getElementById('detailDesc');
+        const detailTableRef = document.getElementById('detailTableRef');
+        const detailSqlTag = document.getElementById('detailSqlTag');
+        const searchInput = document.getElementById('searchInput');
+        const searchBtn = document.getElementById('searchBtn');
+        const themeToggle = document.getElementById('themeToggle');
+        const themeLabel = document.getElementById('themeLabel');
+
+        // ================================================================
+        // 5. 页面切换
+        // ================================================================
+        function showPage(pageId) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active', 'fade-enter'));
+            const target = document.getElementById(pageId);
+            target.classList.add('active', 'fade-enter');
+            void target.offsetWidth;
+        }
+
+        // ================================================================
+        // 6. 亮暗模式
+        // ================================================================
+        function setTheme(theme) {
+            currentTheme = theme;
+            document.documentElement.setAttribute('data-theme', theme === 'dark' ? 'dark' : '');
+            themeLabel.textContent = theme === 'dark' ? '暗' : '亮';
+            if (chartInstance && pageDetail.classList.contains('active')) {
+                const mod = MODULES.find(m => m.id === currentModuleId);
+                if (mod) renderDetailChart(mod);
+            }
+        }
+        themeToggle.addEventListener('click', () => {
+            setTheme(currentTheme === 'light' ? 'dark' : 'light');
+        });
+
+        // ================================================================
+        // 7. 行星装饰
+        // ================================================================
+        function buildPlanets() {
+            const existing = orbitContainer.querySelectorAll('.planet-card');
+            existing.forEach(el => el.remove());
+
+            const containerSize = orbitContainer.offsetWidth || 500;
+            const radiusX = containerSize * 0.38;
+            const radiusY = containerSize * 0.24;
+            const tiltAngle = 0.35;
+            const centerX = containerSize / 2;
+            const centerY = containerSize / 2;
+
+            MODULES.forEach((mod, i) => {
+                const card = document.createElement('div');
+                card.className = 'planet-card';
+                card.dataset.color = mod.color;
+                card.dataset.index = i;
+                card.dataset.id = mod.id;
+
+                const angle = (i / MODULES.length) * 2 * Math.PI - Math.PI / 2;
+                const cosA = Math.cos(angle);
+                const sinA = Math.sin(angle);
+                const localX = radiusX * cosA;
+                const localY = radiusY * sinA;
+                const cosT = Math.cos(tiltAngle);
+                const sinT = Math.sin(tiltAngle);
+                const x = centerX + localX * cosT - localY * sinT;
+                const y = centerY + localX * sinT + localY * cosT;
+
+                const w = 100,
+                    h = 118;
+                card.style.left = (x - w / 2) + 'px';
+                card.style.top = (y - h / 2) + 'px';
+                card.style.transform = 'scale(1)';
+
+                const isMap = mod.chartType === 'map';
+                const isScatter = mod.chartType === 'scatter';
+                card.innerHTML = `
+                    <div class="icon"><i class="fas ${mod.icon}"></i></div>
+                    <div class="name">${mod.name}</div>
+                    <div class="sub">${mod.sub}</div>
+                    <div class="badge">${isMap ? '热力' : isScatter ? '散点' : mod.chartType}</div>
+                `;
+
+                // 点击行星 → 打开详情页
+                card.addEventListener('click', () => {
+                    openDetail(mod.id);
+                });
+
+                orbitContainer.appendChild(card);
+            });
+        }
+
+        function animatePlanets() {
+            const cards = orbitContainer.querySelectorAll('.planet-card');
+            if (!cards.length) return;
+
+            planetAngle += 0.0016;
+            const containerSize = orbitContainer.offsetWidth || 500;
+            const radiusX = containerSize * 0.38;
+            const radiusY = containerSize * 0.24;
+            const tiltAngle = 0.35;
+            const centerX = containerSize / 2;
+            const centerY = containerSize / 2;
+
+            cards.forEach((el, i) => {
+                const angle = (i / cards.length) * 2 * Math.PI - Math.PI / 2 + planetAngle;
+                const cosA = Math.cos(angle);
+                const sinA = Math.sin(angle);
+                const localX = radiusX * cosA;
+                const localY = radiusY * sinA;
+                const cosT = Math.cos(tiltAngle);
+                const sinT = Math.sin(tiltAngle);
+                const x = centerX + localX * cosT - localY * sinT;
+                const y = centerY + localX * sinT + localY * cosT;
+
+                const w = el.offsetWidth || 100;
+                const h = el.offsetHeight || 118;
+                el.style.left = (x - w / 2) + 'px';
+                el.style.top = (y - h / 2) + 'px';
+                const z = Math.sin(angle) * 0.08 + 0.92;
+                el.style.transform = `scale(${z})`;
+                el.style.zIndex = Math.floor(z * 10) + 5;
+            });
+
+            planetAnimationId = requestAnimationFrame(animatePlanets);
+        }
+
+        function startPlanetAnimation() {
+            if (planetAnimationId) cancelAnimationFrame(planetAnimationId);
+            planetAngle = 0;
+            animatePlanets();
+        }
+
+        function stopPlanetAnimation() {
+            if (planetAnimationId) {
+                cancelAnimationFrame(planetAnimationId);
+                planetAnimationId = null;
+            }
+        }
+
+        // ================================================================
+        // 8. 加载中国地图
+        // ================================================================
+        async function loadChinaMap() {
+            try {
+                const resp = await fetch('https://geo.datav.aliyun.com/areas_v3/bound/100000_full.json');
+                if (!resp.ok) throw new Error('地图数据加载失败');
+                const geoJson = await resp.json();
+                echarts.registerMap('china', geoJson);
+                chinaMapReady = true;
+                return true;
+            } catch (e) {
+                console.warn('中国地图加载失败:', e.message);
+                chinaMapReady = false;
+                return false;
+            }
+        }
+
+        // ================================================================
+        // 9. 渲染图表详情
+        // ================================================================
+        function renderDetailChart(module) {
+            if (!module) return;
+            currentModuleId = module.id;
+
+            detailTitle.innerHTML = `
+                <i class="fas ${module.icon}"></i> 
+                ${module.title}
+                <span class="sub-ref">${module.tableRef}</span>
+            `;
+            detailDesc.textContent = module.desc;
+            detailSqlTag.textContent = module.sqlTemplate;
+
+            if (chartInstance) {
+                chartInstance.dispose();
+                chartInstance = null;
+            }
+
+            chartInstance = echarts.init(detailChart, currentTheme === 'dark' ? 'dark' : undefined);
+            const isMap = module.chartType === 'map';
+            const isScatter = module.chartType === 'scatter';
+
+            if (isMap) {
+                if (!chinaMapReady) {
+                    chartInstance.setOption({
+                        title: { text: '加载地图数据...', left: 'center', top: 'center' },
+                        toolbox: { feature: { saveAsImage: { title: '导出图片' } } }
+                    });
+                    loadChinaMap().then(() => {
+                        if (currentModuleId === module.id) renderDetailChart(module);
+                    }).catch(() => {
+                        chartInstance.setOption({
+                            title: { text: '地图加载失败，请检查网络', left: 'center', top: 'center' },
+                            toolbox: { feature: { saveAsImage: { title: '导出图片' } } }
+                        });
+                    });
+                    return;
+                }
+
+                const mapData = module.data.mapData || [];
+                const maxVal = Math.max(...mapData.map(d => d.value), 1);
+                chartInstance.setOption({
+                    tooltip: { trigger: 'item', formatter: '{b}<br/>占比: {c}%' },
+                    visualMap: {
+                        min: 0,
+                        max: Math.ceil(maxVal / 2) * 2 || 10,
+                        left: 20,
+                        bottom: 20,
+                        text: ['高', '低'],
+                        calculable: true,
+                        inRange: { color: ['#dbeafe', '#3b82f6', '#1e3a8a'] }
+                    },
+                    toolbox: {
+                        feature: {
+                            saveAsImage: { title: '导出图片', pixelRatio: 2 },
+                            restore: { title: '重置' }
+                        },
+                        right: 16,
+                        top: 8
+                    },
+                    series: [{
+                        type: 'map',
+                        map: 'china',
+                        roam: true,
+                        data: mapData,
+                        label: { show: true, fontSize: 10, color: currentTheme === 'dark' ? '#cbd5e1' :
+                                '#1e293b' },
+                        emphasis: { label: { show: true }, itemStyle: { areaColor: '#fbbf24' } },
+                        itemStyle: { borderColor: currentTheme === 'dark' ? '#334155' : '#e2e8f0',
+                            borderWidth: 1 }
+                    }],
+                    backgroundColor: 'transparent'
+                });
+                chartInstance.resize();
+                return;
+            }
+
+            if (isScatter) {
+                const scatterData = module.data.series[0].data;
+                const option = {
+                    tooltip: {
+                        trigger: 'item',
+                        formatter: function(params) {
+                            return `${module.data.categories[params.dataIndex]}<br/>就业率: ${params.value[0]}%<br/>月薪: ${params.value[1]}元`;
+                        }
+                    },
+                    legend: {
+                        data: [module.data.series[0].name],
+                        bottom: 0,
+                        textStyle: { color: currentTheme === 'dark' ? '#cbd5e1' : '#1e293b' }
+                    },
+                    toolbox: {
+                        feature: {
+                            saveAsImage: { title: '导出图片', pixelRatio: 2 },
+                            dataView: { readOnly: true, title: '数据视图' },
+                            restore: { title: '重置' }
+                        },
+                        right: 16,
+                        top: 8
+                    },
+                    grid: { left: 60, right: 30, bottom: 56, top: 30 },
+                    xAxis: {
+                        name: '就业率 (%)',
+                        nameLocation: 'center',
+                        nameGap: 30,
+                        nameTextStyle: { color: currentTheme === 'dark' ? '#94a3b8' : '#475569' },
+                        axisLabel: { color: currentTheme === 'dark' ? '#94a3b8' : '#475569' },
+                        axisLine: { lineStyle: { color: currentTheme === 'dark' ? '#334155' : '#e2e8f0' } },
+                        splitLine: { lineStyle: { color: currentTheme === 'dark' ? '#1e293b' : '#f1f5f9' } },
+                        min: 75,
+                        max: 100
+                    },
+                    yAxis: {
+                        name: '平均月薪 (元)',
+                        nameLocation: 'center',
+                        nameGap: 40,
+                        nameTextStyle: { color: currentTheme === 'dark' ? '#94a3b8' : '#475569' },
+                        axisLabel: {
+                            color: currentTheme === 'dark' ? '#94a3b8' : '#475569',
+                            formatter: function(v) { return v >= 10000 ? (v / 10000) + '万' : v; }
+                        },
+                        axisLine: { lineStyle: { color: currentTheme === 'dark' ? '#334155' : '#e2e8f0' } },
+                        splitLine: { lineStyle: { color: currentTheme === 'dark' ? '#1e293b' : '#f1f5f9' } },
+                        min: 6000,
+                        max: 16000
+                    },
+                    series: [{
+                        name: module.data.series[0].name,
+                        type: 'scatter',
+                        data: scatterData,
+                        symbolSize: function(val) {
+                            return Math.sqrt(val[1]) / 2 + 8;
+                        },
+                        itemStyle: {
+                            color: function(params) {
+                                const val = params.value[1];
+                                if (val > 12000) return '#3b82f6';
+                                if (val > 10000) return '#22c55e';
+                                if (val > 8000) return '#f59e0b';
+                                return '#ef4444';
+                            },
+                            shadowBlur: 6,
+                            shadowColor: 'rgba(0,0,0,0.15)'
+                        },
+                        label: {
+                            show: true,
+                            formatter: function(params) {
+                                return module.data.categories[params.dataIndex] || '';
+                            },
+                            position: 'top',
+                            fontSize: 10,
+                            color: currentTheme === 'dark' ? '#cbd5e1' : '#1e293b'
+                        },
+                        emphasis: {
+                            itemStyle: { shadowBlur: 20, shadowColor: 'rgba(0,0,0,0.3)' }
+                        }
+                    }],
+                    backgroundColor: 'transparent'
+                };
+                chartInstance.setOption(option);
+                chartInstance.resize();
+                return;
+            }
+
+            const { categories, series } = module.data;
+            const chartType = module.chartType;
+            let option = {
+                tooltip: { trigger: 'axis' },
+                legend: {
+                    data: series.map(s => s.name),
+                    bottom: 0,
+                    textStyle: { color: currentTheme === 'dark' ? '#cbd5e1' : '#1e293b' }
+                },
+                toolbox: {
+                    feature: {
+                        saveAsImage: { title: '导出图片', pixelRatio: 2 },
+                        dataView: { readOnly: true, title: '数据视图' },
+                        restore: { title: '重置' }
+                    },
+                    right: 16,
+                    top: 8
+                },
+                grid: { left: 50, right: 30, bottom: 56, top: 30 },
+                xAxis: {
+                    type: 'category',
+                    data: categories,
+                    axisLabel: { color: currentTheme === 'dark' ? '#94a3b8' : '#475569', rotate: categories
+                            .length > 6 ? 30 : 0 },
+                    axisLine: { lineStyle: { color: currentTheme === 'dark' ? '#334155' : '#e2e8f0' } }
+                },
+                yAxis: {
+                    type: 'value',
+                    axisLabel: { color: currentTheme === 'dark' ? '#94a3b8' : '#475569' },
+                    splitLine: { lineStyle: { color: currentTheme === 'dark' ? '#1e293b' : '#f1f5f9' } }
+                },
+                series: [],
+                backgroundColor: 'transparent'
+            };
+
+            if (chartType === 'pie') {
+                const pieData = categories.map((cat, idx) => ({ name: cat, value: series[0].data[idx] || 0 }));
+                option = {
+                    tooltip: { trigger: 'item', formatter: '{b}: {c} ({d}%)' },
+                    legend: {
+                        orient: 'vertical',
+                        left: 'left',
+                        top: 'middle',
+                        textStyle: { color: currentTheme === 'dark' ? '#cbd5e1' : '#1e293b' }
+                    },
+                    toolbox: {
+                        feature: {
+                            saveAsImage: { title: '导出图片', pixelRatio: 2 },
+                            dataView: { readOnly: true, title: '数据视图' },
+                            restore: { title: '重置' }
+                        },
+                        right: 16,
+                        top: 8
+                    },
+                    series: [{
+                        type: 'pie',
+                        radius: ['35%', '65%'],
+                        center: ['58%', '50%'],
+                        data: pieData,
+                        label: { formatter: '{b}\n{d}%', color: currentTheme === 'dark' ? '#cbd5e1' :
+                                '#1e293b' },
+                        emphasis: { itemStyle: { shadowBlur: 10, shadowColor: 'rgba(0,0,0,0.2)' } }
+                    }],
+                    backgroundColor: 'transparent'
+                };
+                chartInstance.setOption(option);
+                chartInstance.resize();
+                return;
+            }
+
+            const isLine = chartType === 'line';
+            series.forEach(s => {
+                option.series.push({
+                    name: s.name,
+                    type: isLine ? 'line' : 'bar',
+                    data: s.data,
+                    smooth: isLine,
+                    symbol: isLine ? 'circle' : 'none',
+                    barMaxWidth: 48,
+                    areaStyle: isLine ? { opacity: 0.08 } : undefined,
+                    itemStyle: { color: isLine ? '#3b82f6' : undefined }
+                });
+            });
+
+            chartInstance.setOption(option);
+            chartInstance.resize();
+
+            const resizeHandler = () => { if (chartInstance) chartInstance.resize(); };
+            window.addEventListener('resize', resizeHandler);
+            detailChart._resizeHandler = resizeHandler;
+        }
+
+        // ================================================================
+        // 10. 打开详情
+        // ================================================================
+        function openDetail(moduleId) {
+            const mod = MODULES.find(m => m.id === moduleId);
+            if (!mod) return;
+
+            if (mod.chartType === 'map' && !chinaMapReady) {
+                showPage('page-detail');
+                setTimeout(() => renderDetailChart(mod), 100);
+                loadChinaMap().then(() => {
+                    if (currentModuleId === mod.id) renderDetailChart(mod);
+                });
+                return;
+            }
+
+            showPage('page-detail');
+            setTimeout(() => renderDetailChart(mod), 80);
+        }
+
+        // ================================================================
+        // 11. 搜索功能 → 跳转到 Agent 页面
+        // ================================================================
+        function handleSearch(query) {
+            if (!query || query.trim().length === 0) return;
+            // 跳转到 Agent 页面（agent.html），携带查询参数
+            window.location.href = `agent.html?query=${encodeURIComponent(query.trim())}`;
+        }
+
+        // ================================================================
+        // 12. 事件绑定
+        // ================================================================
+
+        // 搜索 → 跳转 Agent
+        searchBtn.addEventListener('click', () => {
+            handleSearch(searchInput.value);
+        });
+
+        searchInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                handleSearch(searchInput.value);
+            }
+        });
+
+        // 快捷标签 → 填充搜索框并跳转 Agent
+        document.querySelectorAll('.quick-tags .tag').forEach(tag => {
+            tag.addEventListener('click', () => {
+                const query = tag.dataset.query;
+                searchInput.value = query;
+                handleSearch(query);
+            });
+        });
+
+        // 返回按钮
+        document.getElementById('backFromPlanets').addEventListener('click', function(e) {
+            e.stopPropagation();
+            stopPlanetAnimation();
+            showPage('page-home');
+        });
+
+        document.getElementById('backFromDetail').addEventListener('click', function(e) {
+            e.stopPropagation();
+            if (chartInstance) {
+                chartInstance.dispose();
+                chartInstance = null;
+            }
+            if (detailChart._resizeHandler) {
+                window.removeEventListener('resize', detailChart._resizeHandler);
+                delete detailChart._resizeHandler;
+            }
+            showPage('page-planets');
+            setTimeout(function() {
+                startPlanetAnimation();
+            }, 100);
+        });
+
+        // 首页进入
+        document.getElementById('goPlanetsBtn').addEventListener('click', function() {
+            showPage('page-planets');
+            setTimeout(function() {
+                const oldCards = orbitContainer.querySelectorAll('.planet-card');
+                oldCards.forEach(function(el) { el.remove(); });
+                buildPlanets();
+                startPlanetAnimation();
+                // 预加载地图
+                loadChinaMap().catch(() => {});
+            }, 100);
+        });
+
+        // ================================================================
+        // 13. 窗口自适应
+        // ================================================================
+        let resizeTimer = null;
+        window.addEventListener('resize', function() {
+            clearTimeout(resizeTimer);
+            resizeTimer = setTimeout(function() {
+                if (pagePlanets.classList.contains('active')) {
+                    const oldCards = orbitContainer.querySelectorAll('.planet-card');
+                    oldCards.forEach(function(el) { el.remove(); });
+                    buildPlanets();
+                }
+                if (chartInstance && pageDetail.classList.contains('active')) {
+                    chartInstance.resize();
+                }
+            }, 200);
+        });
+
+        // ================================================================
+        // 14. 初始化
+        // ================================================================
+        function init() {
+            setTheme('light');
+            showPage('page-home');
+
+            setTimeout(function() {
+                buildPlanets();
+            }, 300);
+
+            document.addEventListener('visibilitychange', function() {
+                if (document.hidden) {
+                    if (planetAnimationId) {
+                        cancelAnimationFrame(planetAnimationId);
+                        planetAnimationId = null;
+                    }
+                } else {
+                    if (pagePlanets.classList.contains('active') && !planetAnimationId) {
+                        startPlanetAnimation();
+                    }
+                }
+            });
+
+            setTimeout(function() { searchInput.focus(); }, 500);
+            loadChinaMap().catch(() => {});
+        }
+
+        if (document.readyState === 'complete') {
+            init();
+        } else {
+            window.addEventListener('load', init);
+        }
+    </script>
+</body>
+</html>
